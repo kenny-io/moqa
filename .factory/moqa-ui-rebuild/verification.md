@@ -129,3 +129,35 @@ browser; a link expired by time; a network failure on the reset form. The
 page hides rate limits; the auth service's own responses are outside this
 change.
 
+## Pre-merge check: will merging break the live app? (30 Nov 2026, commit `3178be3`)
+
+Question from the owner after seeing demo wording on the local demo copy.
+The demo copy is the build with no Supabase variables; the hosted build has
+them.
+
+| Check | Result |
+|---|---|
+| Hosting variables | The Supabase URL and key are set for every deploy context, so the deploy preview is the production build on another address |
+| Deploy preview of `3178be3`, HTTP | All pages 200; `/dashboard` redirects to sign-in; callback and `next` behave as locally; webhook route answers 404 for an unknown id on GET, POST, PUT, PATCH, DELETE |
+| Deploy preview, browser, signed out | Live mode: no demo wording, no bot-check widget, logo and reset link present, console clean |
+| Routes | Every route on the live site still exists; two auth pages added |
+| Inbound webhook route | Same code path as the live site apart from PATCH and the lazy client; same key, same queries, same reply |
+| Dependencies | `package.json` and the lockfile are unchanged from the live commit |
+| Production data shapes (aggregates only, read-only) | 11 endpoints, 31 requests. All URLs relative; all replies 200 / JSON / no delay; 3 endpoints have no `headers` key in their reply config, which the mapper fills. No orphans, no null owners |
+| Production access rules (read-only, per account) | For each of the 8 accounts, the new dashboard's queries return exactly the endpoints and requests that account owns |
+| Signed-in app as a production build (`next start`) against a local stack with production's schema and policies | Independent QA, 11 areas, all pass: sign-up and confirmation, endpoints, inbound requests with realtime, reply config, rows shaped like production's, delete with cascade, sessions, tenant isolation, password flows, messages, console and server health. No demo wording anywhere in live mode |
+
+Minor items found, none a regression against the live site: no message when
+an already-used confirmation link lands on sign-in; the marketing header
+still offers "Sign in" to a signed-in visitor; a request's detail shows the
+endpoint's current reply rather than the one it received; header order
+differs after reload; another endpoint's sidebar count updates only on
+selection or reload; a JSON content type with an invalid body returns 500
+(same on the live site, documented).
+
+Not observed: a signed-in session on the hosted build itself (GitHub or email
+sign-in on the live domain, hosted realtime, real mail). The sign-in call,
+callback exchange and middleware session read are the same library calls the
+live site makes today. Rollback: re-publish the current production deploy in
+the hosting dashboard.
+
