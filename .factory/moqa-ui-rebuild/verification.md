@@ -191,3 +191,24 @@ the plain callback only):
 75 tests pass (4 new for the token reader); typecheck, lint, detector and both
 builds clean. Still not observed: this flow on the hosted project itself.
 
+## Callback redirect host on the hosting platform (30 Nov 2026, commit `d57aa8d`)
+
+Found while checking the deploy preview of the reset fix. The hosting platform
+gives the callback route a URL on its internal host. The live site's callback
+therefore answers a request on the custom domain with an absolute redirect to
+the platform's default domain (observed with a plain GET on the live site),
+where the session cookie just set does not exist. The branch had the same
+line.
+
+Fix: the callback answers with a relative `Location`.
+
+| Check | Result |
+|---|---|
+| Local production build, raw header | `location: /dashboard`, also with spoofed `Host` and `X-Forwarded-Host` |
+| Deploy preview of `d57aa8d`, raw header | relative `Location`; a browser stays on the preview address (it moved to the deploy's internal address before) |
+| Real code exchange through the changed callback (local auth stack, sign-up confirmation link) | session cookie set, dashboard signed in, survives reload |
+| Middleware redirects | unaffected: they already used the visitor's address, on the live site and the preview |
+
+75 tests, typecheck and lint clean. Not observed: the callback on the custom
+domain itself, which only exists after merge.
+
