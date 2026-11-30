@@ -228,7 +228,7 @@ real browser. Read-only: nothing was created, changed or deleted.
 | Reply settings | status, content type, delay and body load from the stored row |
 | Demo wording | none; no console errors |
 
-Not observed: a request arriving live over the hosted realtime channel (it
-would add a row to a real endpoint), creating or deleting an endpoint, and
-email flows on the hosted project. The custom domain serves this code only
-after merge.
+| Live arrival (owner approved one test request) | one labelled POST sent from outside the browser through the branch's intake route: answered 200 with the configured body in 0.7 s, appeared in the open dashboard without a reload (count 2 to 3), stored once |
+
+Not observed: creating or deleting an endpoint on the hosted project, and
+email flows there. The custom domain serves this code only after merge.
