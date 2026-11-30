@@ -232,3 +232,31 @@ real browser. Read-only: nothing was created, changed or deleted.
 
 Not observed: creating or deleting an endpoint on the hosted project, and
 email flows there. The custom domain serves this code only after merge.
+
+## Release (30 Nov 2026)
+
+Pull request #8 merged into `main` as `5f74531` with the owner's approval.
+The hosting platform's production deploy `6b0d8ad4a3d8bd0092cf39f2` went
+ready from that commit. Rollback: republish deploy `6994b0ddcd0b7e0008aff4c3`
+(commit `330fc79`).
+
+Checked on the custom domain after the deploy:
+
+| Check | Result |
+|---|---|
+| Pages (`/`, `/docs`, sign-in, sign-up, forgot-password, update-password, icon) | 200 |
+| `/dashboard` signed out | 307 to `/auth/sign-in`, relative |
+| Callback: no code, dead code, code on the site root | relative `Location` each time; dead code lands on sign-in with the notice |
+| Unknown webhook id, all methods | 404 |
+| Demo wording | none |
+| GitHub sign-in in a real browser | returned to `/dashboard` on the custom domain, signed in, owner's endpoint and 3 requests shown, "Listening", no console errors |
+| Session | survives reload; `/auth/sign-in` redirects to `/dashboard` |
+| Data | endpoint, request and account totals unchanged by the release |
+
+Defect found, cosmetic: after sign-in the address bar reads
+`/dashboard?code=…`. The hosting platform copies the incoming query string
+onto a redirect whose `Location` has none. The code is already spent and the
+page works, including on reload. Not fixed in this release.
+
+Not observed on the hosted project: creating or deleting an endpoint, a
+request arriving through the custom domain, and the email flows.

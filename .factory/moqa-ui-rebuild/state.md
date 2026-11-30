@@ -34,13 +34,13 @@ request against `main`. `main` deploys the live site and is not pushed to.
 
 ## Release status
 
-Release-ready for review: implemented, tested, and verified against a local
-Supabase carrying the production schema and policies. Not merged, not
-deployed. See `verification.md` for what was and was not exercised.
+Released on 30 Nov 2026: merged into `main` as `5f74531` and deployed to the
+custom domain. Core flow confirmed there (pages, redirects, GitHub sign-in,
+the owner's real endpoint and requests). See `verification.md`, "Release".
 
 ## Activation steps that are the owner's
 
-1. Review and merge the pull request (Netlify builds `main` on merge).
+1. Done: pull request merged and deployed.
 2. Turnstile, in this order: create the widget, set
    `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in Netlify, deploy, and only then enable
    CAPTCHA protection in Supabase with the widget secret.
@@ -49,8 +49,10 @@ deployed. See `verification.md` for what was and was not exercised.
 
 ## Open items
 
-- GitHub OAuth round trip was not exercised (needs the provider secret and an
-  allow-listed redirect).
+- After sign-in the address bar keeps the spent `?code=…` (cosmetic; the
+  host copies the query string onto the callback's redirect).
+- Not exercised on the hosted project: creating or deleting an endpoint, and
+  the email flows.
 - `prefers-reduced-motion` was exercised through a stub, not real emulation.
 - Long response delays (the form allows up to 60 s, as before) may exceed the
   host's function timeout.
