@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useTheme } from 'next-themes';
-import { Check, Copy, Eye, EyeOff, Moon, Sun } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, Moon, Sun, Webhook } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -173,42 +173,26 @@ export function ThemeToggle() {
 /* -------------------------------------------------------------------------- */
 
 /**
- * The mark reads as a signal passing through a gate: two rails and a pulse.
- * Drawn geometry, not an imitation illustration.
+ * Moqa's logo: the webhook mark, in the orange of `app/icon.png`.
+ *
+ * Drawn from the same glyph the app has always used (Lucide's `Webhook`), so
+ * the header, the footer and the favicon are one mark. The colour is the
+ * logo's own and does not follow the theme.
  */
 export function Logo({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
+    <Webhook
       aria-hidden="true"
-      className={cn('h-5 w-5', className)}
-    >
-      <rect
-        x="1.25"
-        y="4.25"
-        width="21.5"
-        height="15.5"
-        rx="4.25"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        opacity="0.28"
-      />
-      <path
-        d="M5 12h3.2l2-3.6 2.4 7.2 2-3.6H19"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+      strokeWidth={2.25}
+      className={cn('h-5 w-5 text-[#fd5a02]', className)}
+    />
   );
 }
 
 export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={cn('flex items-center gap-2', className)}>
-      <Logo className="h-5 w-5 text-accent" />
+      <Logo />
       <span className="text-base font-semibold tracking-tight text-foreground">
         Moqa
       </span>

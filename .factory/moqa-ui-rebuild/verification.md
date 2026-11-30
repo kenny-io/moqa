@@ -74,3 +74,19 @@ were local only.
   enabled on the hosted project).
 - Real `prefers-reduced-motion` emulation; the inspector error boundary's
   fallback screen; Safari, Firefox, touch devices and screen readers.
+
+## Follow-up, 30 Nov 2026 (after `0a533fb`)
+
+- **Logo.** The header and footer mark is Moqa's own webhook logo again, in the
+  orange of `app/icon.png` (`rgb(253, 90, 2)` computed in both places). The
+  pulse-line mark drawn during the rebuild is removed.
+- **Sign-up for an address that already has an account.** With email
+  confirmation on, the auth service answers with a success and a placeholder
+  user. The page used to say "Check your email"; it now says the account exists
+  and points to sign-in and GitHub. A new address still reaches "Check your email".
+- **Sign-in rejections.** Wrong email or password, and an unconfirmed address,
+  each get a message that says what to do next.
+- Checked in a browser against a local stand-in that replays the auth
+  service's responses (the wrong-password body was captured from the real
+  service). Not exercised against the real service. 61 logic tests pass;
+  typecheck, lint, detector and production build are clean.

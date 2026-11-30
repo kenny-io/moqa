@@ -8,15 +8,18 @@ import { getAuthConfig } from '@/lib/auth-config';
 import { getSupabase } from '@/lib/supabase';
 import { MoqaStoreContext } from '@/lib/store/context';
 import {
+  ACCOUNT_EXISTS_MESSAGE,
   LANDING_WINDOW_MS,
   REQUEST_PAGE_SIZE,
   buildEndpointInsert,
   buildTestRequest,
   formatToken,
+  isRepeatedSignUp,
   mapEndpointRow,
   mapRequestRow,
   mapRows,
   mergeRequests,
+  signInErrorMessage,
   testRequestError,
   userFromAuth,
 } from '@/lib/store/logic';
@@ -407,7 +410,7 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
           password,
           options: captchaToken ? { captchaToken } : undefined,
         });
-        if (error) return { error: error.message };
+        if (error) return { error: signInErrorMessage(error, UNEXPECTED) };
         if (!data.session) return { error: 'Sign-in did not start a session. Try again.' };
         applySession(data.session);
         return {};
@@ -431,6 +434,8 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
           },
         });
         if (error) return { error: error.message };
+        // Nothing was created and no mail went out: say so, not "check your inbox".
+        if (isRepeatedSignUp(data)) return { error: ACCOUNT_EXISTS_MESSAGE };
         // No session means the project confirms email addresses first.
         if (!data.session) return { needsEmailConfirmation: true };
         applySession(data.session);

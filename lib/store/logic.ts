@@ -297,3 +297,45 @@ export function userFromAuth(input: {
     name: named ?? (email.split('@')[0] || 'Account'),
   };
 }
+
+/* --- Auth outcomes ----------------------------------------------------------- */
+
+export const ACCOUNT_EXISTS_MESSAGE =
+  'This email already has an account. Sign in instead. If you joined with GitHub, use Continue with GitHub.';
+
+/**
+ * A sign-up for an address that already has a confirmed account.
+ *
+ * When a project confirms email addresses, Supabase answers this with a
+ * success and a placeholder user rather than an error: no account is created
+ * and no mail is sent. The placeholder is recognisable by its empty identity
+ * list. Treating it as a real sign-up tells the visitor to wait for a link
+ * that will never arrive.
+ */
+export function isRepeatedSignUp(data: {
+  user?: { identities?: unknown[] | null } | null;
+  session?: unknown;
+}): boolean {
+  if (data.session || !data.user) return false;
+  return Array.isArray(data.user.identities) && data.user.identities.length === 0;
+}
+
+/**
+ * Sign-in rejections the visitor can act on, in words that say how.
+ *
+ * "Invalid login credentials" is also what an account created through GitHub
+ * gets, because it has no password to match.
+ */
+export function signInErrorMessage(
+  error: { message?: string; code?: string },
+  fallback: string
+): string {
+  const message = error.message ?? '';
+  if (error.code === 'invalid_credentials' || /invalid login credentials/i.test(message)) {
+    return 'That email and password do not match an account. If you joined with GitHub, use Continue with GitHub.';
+  }
+  if (error.code === 'email_not_confirmed' || /email not confirmed/i.test(message)) {
+    return 'Confirm your email first. Open the link we sent when you signed up.';
+  }
+  return message || fallback;
+}
