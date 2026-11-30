@@ -1,180 +1,319 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { GithubIcon, UserPlus, Mail, KeyRound } from "lucide-react";
-import Link from "next/link";
-import { supabase } from "@/lib/supabase";
-import { toast } from "sonner";
-import { Header } from "@/components/layout/header";
-import { Footer } from "@/components/layout/footer";
-import { getBaseUrl } from '@/lib/utils';
-import { getAuthConfig } from "@/lib/auth-config";
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Github, Loader2, MailCheck } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Header } from '@/components/layout/header';
+import { Footer } from '@/components/layout/footer';
+import { Panel } from '@/components/moqa/primitives';
+import { useMoqaStore } from '@/lib/store';
+import {
+  Turnstile,
+  turnstileConfigured,
+  type TurnstileHandle,
+} from '@/components/auth/turnstile';
 
+/**
+ * Operate mode. Same single panel as sign-in, plus a confirmation field that
+ * is actually checked — a mismatch stops the submit and says so inline.
+ *
+ * Live, Supabase creates the account. If the project confirms email addresses
+ * first there is no session yet, and the panel says to check the inbox
+ * instead of navigating to a dashboard the visitor cannot open.
+ */
 export default function SignUpPage() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const { mode, signUp, signInWithGitHub } = useMoqaStore();
+  const isDemo = mode === 'demo';
+  const confirmRef = useRef<HTMLInputElement>(null);
+  const sentHeadingRef = useRef<HTMLHeadingElement>(null);
 
-  const handleSignUp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  /** The confirmation field's own check. */
+  const [error, setError] = useState<string | null>(null);
+  /** A rejection from the backend. */
+  const [formError, setFormError] = useState<string | null>(null);
+  const [pending, setPending] = useState<'email' | 'github' | null>(null);
 
-    try {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: `${getBaseUrl()}/auth/callback`,
-        },
-      });
+  // Bot check for the email form: this is the form that sends mail to an
+  // address nobody has verified yet, so it is the one worth protecting most.
+  const captchaRequired = !isDemo && turnstileConfigured;
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const turnstile = useRef<TurnstileHandle>(null);
+  /** The address a confirmation link was sent to, once one has been. */
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
-      if (error) {
-        toast.error(error.message);
-        return;
-      }
+  // Coming back from GitHub with the browser's Back button restores this page
+  // as it was left: mid-redirect, with every control disabled.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setPending(null);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
 
-      toast.success("Account created successfully");
-      router.push("/dashboard");
-    } catch (error) {
-      console.error("Error signing up:", error);
-      toast.error("An unexpected error occurred");
-    } finally {
-      setIsLoading(false);
+  // The form is replaced, so focus would otherwise fall back to the page.
+  useEffect(() => {
+    if (sentTo) sentHeadingRef.current?.focus();
+  }, [sentTo]);
+
+  const fail = (message: string) => {
+    setFormError(message);
+    setPending(null);
+    toast.error(message);
+    // A token is spent by the attempt that carried it.
+    turnstile.current?.reset();
+  };
+
+  const enter = (message: string) => {
+    toast.success(message);
+    // Demo answers instantly: a beat so the pending state is seen before the
+    // route changes. Live has already waited on the network.
+    setTimeout(() => router.push('/dashboard'), isDemo ? 320 : 0);
+  };
+
+  const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (pending) return;
+
+    if (password !== confirm) {
+      setError('Those passwords do not match.');
+      confirmRef.current?.focus();
+      return;
+    }
+
+    setError(null);
+    setFormError(null);
+    setPending('email');
+    const result = await signUp({
+      email,
+      password,
+      captchaToken: captchaToken ?? undefined,
+    });
+    if (result.error) {
+      fail(result.error);
+    } else if (result.needsEmailConfirmation) {
+      setPending(null);
+      setSentTo(email);
+    } else {
+      enter('Account created');
     }
   };
 
-
-  const handleGitHubSignUp = async () => {
-    try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'github',
-        options: getAuthConfig(),
-      });
-  
-      if (error) {
-        toast.error(error.message);
-      }
-    } catch (error) {
-      console.error("Error signing up with GitHub:", error);
-      toast.error("An unexpected error occurred");
-    }
+  const onGithub = async () => {
+    if (pending) return;
+    setFormError(null);
+    setPending('github');
+    const result = await signInWithGitHub();
+    if (result.error) fail(result.error);
+    else if (isDemo) enter('GitHub sign-up is demo mode — signed you in locally');
+    // Live: the browser is on its way to GitHub; stay pending until it leaves.
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f7f7f9]">
+    <div className="flex min-h-screen flex-col bg-surface">
       <Header showAuthButtons={false} />
-      
-      <main className="flex-1 flex items-center justify-center py-16 px-4">
-        <div className="absolute inset-0 bg-gradient-to-b from-white via-white to-[#f7f7f9]"></div>
-        <div className="absolute inset-0">
-          <div className="pointer-events-none absolute left-1/2 top-24 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-black/5 blur-[120px]"></div>
-        </div>
 
-        <div className="relative z-10 w-full max-w-[420px]">
-          <Card className="border border-black/5 bg-white shadow-[0_12px_40px_-24px_rgba(0,0,0,0.2)]">
-            <CardHeader className="space-y-2 pb-6">
-              <div className="w-full flex justify-center">
-                <div className="h-12 w-12 rounded-2xl border border-black/10 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex items-center justify-center">
-                  <UserPlus className="h-5 w-5 text-foreground" />
-                </div>
+      <main className="flex flex-1 items-center justify-center px-4 py-12 sm:py-16">
+        <div className="w-full max-w-[400px]">
+          {sentTo ? (
+            <CheckEmailPanel email={sentTo} headingRef={sentHeadingRef} />
+          ) : (
+            <Panel className="p-6">
+              <h1 className="text-xl font-semibold text-foreground">
+                Create a Moqa account
+              </h1>
+              {isDemo && (
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  This build runs on demo data, so any email and password will get
+                  you in. Nothing is sent anywhere.
+                </p>
+              )}
+
+              <Button
+                type="button"
+                variant="outline"
+                className="mt-5 w-full"
+                onClick={onGithub}
+                disabled={pending !== null}
+              >
+                {pending === 'github' ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Github className="h-4 w-4" aria-hidden="true" />
+                )}
+                Continue with GitHub
+              </Button>
+
+              <div className="relative my-5">
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 flex items-center"
+                >
+                  <span className="w-full border-t border-border" />
+                </span>
+                <span className="relative flex justify-center">
+                  <span className="bg-panel px-2 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    or with email
+                  </span>
+                </span>
               </div>
-              <CardTitle className="text-2xl text-center tracking-tight text-foreground">
-                Create Your Account
-              </CardTitle>
-              <p className="text-sm text-center text-muted-foreground">
-                Join thousands of developers testing webhooks
-              </p>
-            </CardHeader>
-            <CardContent className="relative">
-              <div className="relative rounded-[inherit] p-6">
-                <div className="flex flex-col space-y-4">
-                  <Button 
-                    variant="outline" 
-                    className="w-full border-black/10 bg-white hover:bg-[#f5f5f7]"
-                    onClick={handleGitHubSignUp}
-                  >
-                    <GithubIcon className="mr-2 h-4 w-4" />
-                    Continue with GitHub
-                  </Button>
 
-                  <div className="relative">
-                    <div className="absolute inset-0 flex items-center">
-                      <span className="w-full border-t border-black/10"></span>
-                    </div>
-                    <div className="relative flex justify-center text-xs uppercase">
-                      <span className="bg-white px-2 text-muted-foreground">or continue with email</span>
-                    </div>
-                  </div>
+              <form onSubmit={onSubmit} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    className="placeholder:text-muted-foreground"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (formError) setFormError(null);
+                    }}
+                    required
+                  />
+                </div>
 
-                  <form onSubmit={handleSignUp} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="email" className="text-foreground">Email</Label>
-                      <div className="relative">
-                        <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="email"
-                          type="email"
-                          placeholder="you@example.com"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          required
-                          className="pl-10 bg-background border-input text-foreground focus:border-primary/50 focus:ring-primary/50"
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="password" className="text-foreground">Password</Label>
-                      <div className="relative">
-                        <KeyRound className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="password"
-                          type="password"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          required
-                          className="pl-10 bg-background border-input text-foreground focus:border-primary/50 focus:ring-primary/50"
-                        />
-                      </div>
-                    </div>
-                    <Button 
-                      type="submit" 
-                      className="w-full bg-black hover:bg-black/90 text-white"
-                      disabled={isLoading}
+                <div className="space-y-1.5">
+                  <Label htmlFor="password">Password</Label>
+                  <Input
+                    id="password"
+                    name="password"
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="At least 8 characters"
+                    className="placeholder:text-muted-foreground"
+                    minLength={8}
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (error) setError(null);
+                    }}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="confirm">Confirm password</Label>
+                  <Input
+                    id="confirm"
+                    name="confirm"
+                    ref={confirmRef}
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="Type it again"
+                    className="placeholder:text-muted-foreground"
+                    value={confirm}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? 'confirm-error' : undefined}
+                    onChange={(e) => {
+                      setConfirm(e.target.value);
+                      if (error) setError(null);
+                    }}
+                    required
+                  />
+                  {error && (
+                    <p
+                      id="confirm-error"
+                      role="alert"
+                      className="text-xs text-destructive"
                     >
-                      {isLoading ? (
-                        <div className="flex items-center space-x-2">
-                          <div className="w-4 h-4 border-2 border-muted-foreground/30 border-t-foreground rounded-full animate-spin"></div>
-                          <span>Creating account...</span>
-                        </div>
-                      ) : (
-                        "Create Account"
-                      )}
-                    </Button>
-                  </form>
+                      {error}
+                    </p>
+                  )}
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-          
-          <div className="mt-6 text-center text-sm text-muted-foreground">
-            Already have an account?{" "}
-            <Link 
-              href="/auth/sign-in" 
-              className="text-primary hover:text-primary/90 transition-colors font-medium"
+
+                {formError && (
+                  <p role="alert" className="text-xs text-destructive">
+                    {formError}
+                  </p>
+                )}
+
+
+                {captchaRequired && (
+                  <Turnstile
+                    ref={turnstile}
+                    onToken={setCaptchaToken}
+                    onUnavailable={() =>
+                      setFormError(
+                        'The bot check could not load. Check your connection or disable content blockers for this page, then reload.'
+                      )
+                    }
+                  />
+                )}
+
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={pending !== null || (captchaRequired && !captchaToken)}
+                >
+                  {pending === 'email' && (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  )}
+                  {pending === 'email' ? 'Creating account' : 'Create account'}
+                </Button>
+              </form>
+            </Panel>
+          )}
+
+          <p className="mt-5 text-center text-sm text-muted-foreground">
+            Already have an account?{' '}
+            <Link
+              href="/auth/sign-in"
+              className="font-medium text-foreground underline decoration-border-strong transition-colors duration-150 ease-instrument hover:decoration-foreground"
             >
-              Sign in instead
+              Sign in
             </Link>
-          </div>
+          </p>
         </div>
       </main>
 
       <Footer />
     </div>
+  );
+}
+
+function CheckEmailPanel({
+  email,
+  headingRef,
+}: {
+  email: string;
+  headingRef: React.RefObject<HTMLHeadingElement>;
+}) {
+  return (
+    <Panel className="p-6">
+      <h1
+        ref={headingRef}
+        tabIndex={-1}
+        className="flex items-center gap-2 text-xl font-semibold text-foreground"
+      >
+        <MailCheck className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        Check your email
+      </h1>
+      <p className="mt-2 text-sm text-muted-foreground">
+        We sent a confirmation link to{' '}
+        <span className="mono break-all text-foreground">{email}</span>. Open it to
+        finish creating your account.
+      </p>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Nothing after a few minutes? Check spam. If this address already has an
+        account, sign in instead.
+      </p>
+      <Button asChild variant="outline" className="mt-5 w-full">
+        <Link href="/auth/sign-in">Go to sign in</Link>
+      </Button>
+    </Panel>
   );
 }

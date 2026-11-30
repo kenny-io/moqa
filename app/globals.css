@@ -2,55 +2,330 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --background: 0 0% 100%;
-  --foreground: 222.2 84% 4.9%;
-  --card: 0 0% 100%;
-  --card-foreground: 222.2 84% 4.9%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 222.2 84% 4.9%;
-  --primary: 24 95% 53%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 210 40% 96%;
-  --secondary-foreground: 222.2 47.4% 11.2%;
-  --muted: 210 40% 96%;
-  --muted-foreground: 215.4 16.3% 46.9%;
-  --accent: 210 40% 96%;
-  --accent-foreground: 222.2 47.4% 11.2%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 0 0% 98%;
-  --border: 214.3 31.8% 91.4%;
-  --input: 214.3 31.8% 91.4%;
-  --ring: 24 95% 53%;
-  --radius: 0.75rem;
-  --chart-1: 262 83% 58%;
-  --chart-2: 200 98% 39%;
-  --chart-3: 142 70% 45%;
-  --chart-4: 38 92% 50%;
-  --chart-5: 0 84% 60%;
-}
+/* ==========================================================================
+   Moqa — "The Instrument"
+   Layered neutrals carry the interface. The accent is a signal, never a wash.
+   Elevation is declared once: a border OR a shadow, never both.
+   ========================================================================== */
 
-::selection {
-  background: rgba(255, 149, 0, 0.18);
-  color: hsl(var(--foreground));
-}
+@layer base {
+  :root {
+    /* Surfaces, coolest to nearest */
+    --surface: 220 20% 98%;
+    --panel: 0 0% 100%;
+    --elevated: 0 0% 100%;
+    --inset: 220 20% 97%;
 
-/* Optional: Add smooth scrolling */
-html {
-  scroll-behavior: smooth;
+    /* Ink */
+    --foreground: 222 24% 11%;
+    --muted-foreground: 220 9% 38%;
+    /* 45% is the lightest this can go and still clear 4.5:1 on --inset. */
+    --subtle-foreground: 220 8% 45%;
+
+    /* Lines */
+    --border: 220 14% 91%;
+    --border-strong: 220 13% 84%;
+    --input: 220 14% 89%;
+
+    /* Primary action is ink. Minimal, and it never fails contrast. */
+    --primary: 222 47% 11%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Accent is signal only: live state, current selection, focus. */
+    --accent: 22 92% 52%;
+    --accent-strong: 22 88% 38%;
+    --accent-soft: 26 100% 96%;
+    --accent-foreground: 0 0% 100%;
+    --ring: 22 92% 52%;
+
+    /* HTTP methods — data encoding, not flavour */
+    --get: 174 72% 94%;
+    --get-fg: 182 72% 26%;
+    --post: 145 62% 94%;
+    --post-fg: 148 68% 26%;
+    --put: 38 96% 93%;
+    --put-fg: 28 82% 31%;
+    --patch: 262 86% 96%;
+    --patch-fg: 262 60% 44%;
+    --delete: 0 86% 96%;
+    --delete-fg: 356 68% 41%;
+
+    /* Response status families */
+    --ok: 145 62% 94%;
+    --ok-fg: 148 68% 26%;
+    --redirect: 199 88% 94%;
+    --redirect-fg: 201 78% 29%;
+    --warn: 38 96% 93%;
+    --warn-fg: 28 82% 31%;
+    --danger: 0 86% 96%;
+    --danger-fg: 356 68% 41%;
+
+    --destructive: 356 72% 48%;
+    --destructive-foreground: 0 0% 100%;
+
+    --radius: 0.625rem;
+
+    /* Overlay shadows carry a real y-offset and a soft blur. */
+    --shadow-overlay:
+      0 1px 2px -1px hsl(222 24% 11% / 0.08),
+      0 8px 16px -6px hsl(222 24% 11% / 0.1),
+      0 24px 48px -16px hsl(222 24% 11% / 0.14);
+    --shadow-popover:
+      0 1px 2px -1px hsl(222 24% 11% / 0.07),
+      0 6px 14px -5px hsl(222 24% 11% / 0.1);
+
+    /* shadcn compatibility aliases */
+    --background: var(--surface);
+    --card: var(--panel);
+    --card-foreground: var(--foreground);
+    --popover: var(--elevated);
+    --popover-foreground: var(--foreground);
+    --secondary: var(--inset);
+    --secondary-foreground: var(--foreground);
+    --muted: var(--inset);
+  }
+
+  .dark {
+    --surface: 222 24% 7%;
+    --panel: 222 22% 10%;
+    --elevated: 222 20% 13%;
+    --inset: 222 20% 13%;
+
+    --foreground: 220 20% 96%;
+    --muted-foreground: 220 12% 66%;
+    --subtle-foreground: 220 10% 58%;
+
+    --border: 220 14% 19%;
+    --border-strong: 220 13% 26%;
+    --input: 220 14% 22%;
+
+    /* Ink inverts: the primary action is now light on dark. */
+    --primary: 220 20% 96%;
+    --primary-foreground: 222 30% 9%;
+
+    --accent: 24 95% 58%;
+    --accent-strong: 26 100% 70%;
+    --accent-soft: 24 60% 15%;
+    --accent-foreground: 222 30% 9%;
+    --ring: 24 95% 58%;
+
+    --get: 182 60% 15%;
+    --get-fg: 176 70% 68%;
+    --post: 148 55% 14%;
+    --post-fg: 145 62% 64%;
+    --put: 30 60% 15%;
+    --put-fg: 38 92% 66%;
+    --patch: 262 45% 20%;
+    --patch-fg: 262 85% 80%;
+    --delete: 356 50% 17%;
+    --delete-fg: 0 85% 74%;
+
+    --ok: 148 55% 14%;
+    --ok-fg: 145 62% 64%;
+    --redirect: 201 55% 16%;
+    --redirect-fg: 199 85% 70%;
+    --warn: 30 60% 15%;
+    --warn-fg: 38 92% 66%;
+    --danger: 356 50% 17%;
+    --danger-fg: 0 85% 74%;
+
+    /* Lighter than the light theme's red so it clears 4.5:1 as text on the
+       dark panels; as a fill it carries ink, like primary and accent here. */
+    --destructive: 356 85% 66%;
+    --destructive-foreground: 222 30% 9%;
+
+    --shadow-overlay:
+      0 1px 2px -1px hsl(0 0% 0% / 0.4),
+      0 10px 20px -8px hsl(0 0% 0% / 0.5),
+      0 28px 56px -20px hsl(0 0% 0% / 0.6);
+    --shadow-popover:
+      0 1px 2px -1px hsl(0 0% 0% / 0.4),
+      0 8px 18px -6px hsl(0 0% 0% / 0.5);
+  }
 }
 
 @layer base {
-  html {
-    font-family: var(--font-exo2);
-  }
-  h1, h2 {
-    @apply font-heading;
-  }
   * {
-    @apply border-border;
+    border-color: hsl(var(--border));
   }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    background-color: hsl(var(--surface));
+    color: hsl(var(--foreground));
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+    font-feature-settings: 'cv11' 1, 'ss01' 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Display sizes get tighter tracking; the floor is -0.03em. */
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  /* --- Browser surfaces. These carry the design too. --- */
+
+  ::selection {
+    background-color: hsl(var(--accent) / 0.22);
+    color: hsl(var(--foreground));
+  }
+
+  :where(input, textarea) {
+    caret-color: hsl(var(--accent));
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+
+  /* Numbers that sit in columns must not jitter. */
+  .tnum,
+  time,
+  code,
+  pre,
+  kbd {
+    font-variant-numeric: tabular-nums;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border-strong)) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: hsl(var(--border-strong));
+    border-radius: 99px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: hsl(var(--muted-foreground) / 0.5);
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+@layer components {
+  /* A panel declares structure with a border and no shadow. */
+  .panel {
+    background-color: hsl(var(--panel));
+    border: 1px solid hsl(var(--border));
+    border-radius: 14px;
+  }
+
+  /* Monospace here is measurement, not costume. */
+  .mono {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'calt' 0;
+  }
+}
+
+/* --- The one authored moment: a request landing. --- */
+
+@keyframes request-land {
+  0% {
+    background-color: hsl(var(--accent) / 0.16);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes live-breathe {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
+}
+
+@keyframes live-ring {
+  0% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+/* A request in flight: one streak crossing the hero console. */
+@keyframes wire-sweep {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(200%);
+    opacity: 1;
+  }
+}
+
+.animate-wire-sweep {
+  animation: wire-sweep 0.62s cubic-bezier(0.3, 0, 0.2, 1) forwards;
+}
+
+.animate-request-land {
+  animation: request-land 1.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-live-breathe {
+  animation: live-breathe 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.animate-live-ring {
+  animation: live-ring 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-live-breathe,
+  .animate-live-ring {
+    animation: none !important;
+    opacity: 1;
   }
 }

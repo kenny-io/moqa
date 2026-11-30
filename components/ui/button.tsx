@@ -4,26 +4,37 @@ import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '@/lib/utils';
 
+/**
+ * Elevation is declared once: these variants use a border OR a fill, never a
+ * border under a shadow. Focus uses the themed `:focus-visible` ring from
+ * globals.css rather than a per-component ring.
+ */
 const buttonVariants = cva(
-  'inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
+  [
+    'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg',
+    'text-sm font-medium',
+    'transition-[background-color,border-color,color,opacity] duration-150 ease-instrument',
+    'disabled:pointer-events-none disabled:opacity-45',
+    '[&_svg]:size-4 [&_svg]:shrink-0',
+  ],
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary/90',
+        default: 'bg-primary text-primary-foreground hover:bg-primary/88',
+        outline:
+          'border border-border bg-panel text-foreground hover:bg-inset hover:border-border-strong',
+        secondary: 'bg-inset text-foreground hover:bg-border/70',
+        ghost: 'text-muted-foreground hover:bg-inset hover:text-foreground',
         destructive:
           'bg-destructive text-destructive-foreground hover:bg-destructive/90',
-        outline:
-          'border border-input bg-background hover:bg-accent hover:text-accent-foreground',
-        secondary:
-          'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-        ghost: 'hover:bg-accent hover:text-accent-foreground',
-        link: 'text-primary underline-offset-4 hover:underline',
+        link: 'text-foreground underline underline-offset-4 hover:text-accent-strong',
       },
       size: {
-        default: 'h-10 px-4 py-2',
-        sm: 'h-9 rounded-md px-3',
-        lg: 'h-11 rounded-md px-8',
-        icon: 'h-10 w-10',
+        default: 'h-9 px-3.5',
+        sm: 'h-8 px-3 text-xs',
+        lg: 'h-11 px-5 text-base',
+        icon: 'h-9 w-9',
+        'icon-sm': 'h-7 w-7 rounded-md [&_svg]:size-3.5',
       },
     },
     defaultVariants: {

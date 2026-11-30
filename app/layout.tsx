@@ -1,22 +1,30 @@
 import './globals.css';
 import type { Metadata } from 'next';
-import { Inter, Exo_2 } from 'next/font/google';
+import { Inter, JetBrains_Mono } from 'next/font/google';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
+import { StoreProvider } from '@/lib/store';
 
-
-const inter = Inter({ subsets: ['latin'] });
-const exo2 = Exo_2({ 
+const inter = Inter({
   subsets: ['latin'],
-  variable: '--font-exo2',
+  display: 'swap',
+  variable: '--font-sans',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-mono',
 });
 
 export const metadata: Metadata = {
-  title: 'Moqa - Test and Debug Webhooks',
-  description: 'A powerful webhook testing and debugging service',
-  icons: {
-    icon: '/icon.png',
+  title: {
+    default: 'Moqa — see what hit your endpoint',
+    template: '%s · Moqa',
   },
+  description:
+    'Throwaway HTTP endpoints that show you every request in real time, and reply exactly how you tell them to.',
+  icons: { icon: '/icon.png' },
 };
 
 export default function RootLayout({
@@ -26,15 +34,14 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${inter.className} ${exo2.variable}`}>
+      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans`}>
         <ThemeProvider
           attribute="class"
           defaultTheme="light"
           enableSystem={false}
-          forcedTheme="light"
           disableTransitionOnChange
         >
-          {children}
+          <StoreProvider>{children}</StoreProvider>
           <Toaster />
         </ThemeProvider>
       </body>

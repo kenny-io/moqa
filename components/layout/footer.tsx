@@ -1,24 +1,34 @@
-import { WebhookIcon } from 'lucide-react';
 import Link from 'next/link';
+import { Wordmark } from '@/components/moqa/primitives';
+
+const LINKS = [
+  { href: 'https://github.com/kenny-io/moqa', label: 'GitHub' },
+  { href: 'https://kenny.engineer', label: 'Website' },
+  { href: 'https://twitter.com/kenny_io', label: 'Twitter' },
+];
 
 export function Footer() {
   return (
-    <footer className="border-t border-black/5 bg-white">
-      <div className="container py-8 px-4 max-w-7xl mx-auto">
-        <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
-          <div className="flex items-center gap-2">
-            <WebhookIcon className="h-6 w-6 text-foreground" />
-            <p className="text-sm text-muted-foreground">
-              Built for developers.
-            </p>
-          </div>
-          <div className="flex gap-6 text-sm text-muted-foreground">
-            <Link href="https://github.com/moqa-io/moqa" className="hover:text-foreground transition-colors">GitHub</Link>
-            <Link href="https://kenny.engineer" className="hover:text-foreground transition-colors">Website</Link>
-            <Link href="https://twitter.com/kenny_io" className="hover:text-foreground transition-colors">Twitter</Link>
-          </div>
+    <footer className="border-t border-border bg-surface">
+      <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="space-y-1.5">
+          <Wordmark />
+          <p className="text-xs text-muted-foreground">
+            Throwaway endpoints for developers who need to see the payload.
+          </p>
         </div>
+        <nav className="flex flex-wrap gap-5">
+          {LINKS.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="text-xs text-muted-foreground transition-colors duration-150 ease-instrument hover:text-foreground"
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
       </div>
     </footer>
   );
-} 
+}

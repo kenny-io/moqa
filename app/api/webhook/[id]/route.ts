@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseServer } from '@/lib/supabase-server';
+import { getSupabaseServer, isSupabaseConfigured } from '@/lib/supabase-server';
 
 export async function GET(
   request: NextRequest,
@@ -29,8 +29,27 @@ export async function DELETE(
   return handleWebhook(request, params.id);
 }
 
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  return handleWebhook(request, params.id);
+}
+
 async function handleWebhook(request: NextRequest, id: string) {
-  const supabase = supabaseServer;
+  if (!isSupabaseConfigured) {
+    // Demo build: no datastore is attached, so say so plainly instead of 404ing.
+    return NextResponse.json(
+      {
+        error: 'demo_mode',
+        message:
+          'This Moqa build runs on seeded demo data and does not persist inbound requests. Use "Send test request" in the dashboard, or set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to attach a real datastore.',
+      },
+      { status: 503 }
+    );
+  }
+
+  const supabase = getSupabaseServer();
 
   // Get the webhook endpoint configuration
   const { data: endpoint, error: endpointError } = await supabase
