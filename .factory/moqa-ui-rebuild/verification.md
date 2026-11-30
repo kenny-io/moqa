@@ -260,3 +260,18 @@ page works, including on reload. Not fixed in this release.
 
 Not observed on the hosted project: creating or deleting an endpoint, a
 request arriving through the custom domain, and the email flows.
+
+## Spent sign-in code left in the address (30 Nov 2026, commit `c229a0f`, pull request #9)
+
+The middleware redirects any address carrying a `code`, other than the site
+root and the callback, to the same address without it. Inbound webhook
+requests return before the check.
+
+| Check | Result |
+|---|---|
+| Tests, typecheck, lint, production build | 79 tests pass (4 new); clean |
+| Local production build, raw responses | `/dashboard?code=abc` to `/dashboard`; other parameters kept; root with a code still goes to the callback; dead code still lands on sign-in with its notice; webhook GET and POST with `?code=` not redirected |
+| Deploy preview, raw responses | same results; the host does not copy the query back onto the middleware's redirect, so there is no loop (2 hops to sign-in when signed out) |
+
+Not observed: a real sign-in ending on a clean address. The preview cannot
+complete a sign-in, so that is only visible on the custom domain after merge.
