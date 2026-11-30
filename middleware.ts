@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { UPDATE_PASSWORD_PATH } from '@/lib/auth-redirect';
+import { UPDATE_PASSWORD_PATH, withoutCallbackParams } from '@/lib/auth-redirect';
 
 const WEBHOOK_PATH = /^\/api\/webhook\/.+/;
 
@@ -42,6 +42,16 @@ export async function middleware(req: NextRequest) {
   // The callback exchanges its code for a session itself.
   if (pathname === '/auth/callback') {
     return NextResponse.next();
+  }
+
+  // Anywhere else a `code` is one the callback has already spent, carried
+  // over by the host. Send the visitor to the same address without it. See
+  // `withoutCallbackParams`.
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    const clean = withoutCallbackParams(pathname, req.nextUrl.search);
+    if (clean) {
+      return NextResponse.redirect(new URL(clean, req.url));
+    }
   }
 
   const res = NextResponse.next();
