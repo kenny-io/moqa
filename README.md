@@ -96,15 +96,15 @@ Supabase; it is never an environment variable of this app.
 
 **Forgot password?** on the sign-in page mails a recovery link (the form
 carries the same Turnstile check as the other email forms). The link returns
-through `/auth/callback?next=/auth/update-password` and lands on a page that
+to the plain `/auth/callback` address, the same one sign-in uses, so it needs
+no extra entry in the auth project's redirect allow-list. The callback
+recognises a recovery session from its token and hands over to a page that
 sets a new password; a signed-in owner reaches the same page from **Change
 password** in the account menu, which is how an account created through GitHub
 gets its first one. The link must be opened in the browser that requested it,
 because the PKCE code exchange needs the verifier stored there. It also works
-only once and expires; in any of those cases the page says so and offers a new
-request. If a link lands on the dashboard instead, the auth service did not
-accept this origin's callback as a redirect and fell back to its site URL; the
-owner is signed in and can still use **Change password**.
+only once and expires; a link that cannot be used lands on the sign-in page
+with a note saying so.
 
 ### Sending a test request
 

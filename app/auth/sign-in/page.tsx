@@ -12,6 +12,7 @@ import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
 import { Panel } from '@/components/moqa/primitives';
 import { useMoqaStore } from '@/lib/store';
+import { INVALID_LINK_PARAM } from '@/lib/auth-redirect';
 import {
   Turnstile,
   turnstileConfigured,
@@ -30,6 +31,15 @@ export default function SignInPage() {
   const router = useRouter();
   const { mode, signIn, signInWithGitHub } = useMoqaStore();
   const isDemo = mode === 'demo';
+
+  // The callback sends a visitor here, marked, when an emailed link (a
+  // confirmation or a password link) could not be used. Read after mount: the
+  // server render has no URL to read.
+  const [linkFailed, setLinkFailed] = useState(false);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setLinkFailed(params.get(INVALID_LINK_PARAM) === 'invalid');
+  }, []);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -105,6 +115,14 @@ export default function SignInPage() {
               <p className="mt-1.5 text-xs text-muted-foreground">
                 This build runs on demo data, so any email and password will get
                 you in.
+              </p>
+            )}
+            {linkFailed && !isDemo && (
+              <p role="status" className="mt-1.5 text-xs text-muted-foreground">
+                That link could not be used. Links expire, work once, and only
+                open in the browser that asked for them. If you were confirming
+                an account, try signing in; for a password link, use Forgot
+                password to get a new one.
               </p>
             )}
 

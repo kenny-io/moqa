@@ -161,3 +161,33 @@ callback exchange and middleware session read are the same library calls the
 live site makes today. Rollback: re-publish the current production deploy in
 the hosting dashboard.
 
+## Reset link against production's return-address rules (30 Nov 2026)
+
+Found by the owner's sign-in attempt on the deploy preview, which the auth
+service sent to its fallback address. The auth service records the return
+address it keeps for each sign-in attempt; read-only, those records show it
+matches addresses exactly. It keeps the plain callback on the live domain and
+on `localhost:3000`, and replaces everything else with its fallback,
+including the callback with a `next` query string that the reset link used.
+The reset flow would not have worked once live.
+
+Fix: the reset link returns to the plain callback; the callback recognises a
+recovery session from its token. A failed link with nobody signed in lands on
+sign-in with a note.
+
+Verified by the PM (not independent QA) in a browser against a local auth
+service configured the same way (fallback on another host, allow-list with
+the plain callback only):
+
+| Case | Result |
+|---|---|
+| Old address (`…/callback?next=…`) | replaced by the fallback, as on production |
+| Reset request from the app | link returns to the plain callback |
+| Link opened in the requesting browser | set-password page, correct account, password saved, dashboard |
+| Used link, signed in | dashboard, session kept |
+| Used link, signed out | sign-in page with the note |
+| Sign-up confirmation link | dashboard, not the set-password page |
+
+75 tests pass (4 new for the token reader); typecheck, lint, detector and both
+builds clean. Still not observed: this flow on the hosted project itself.
+

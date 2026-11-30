@@ -3,8 +3,10 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { isSupabaseConfigured } from '@/lib/supabase-server';
 import {
-  DEFAULT_NEXT_PATH,
   INVALID_LINK_PARAM,
+  SIGN_IN_PATH,
+  UPDATE_PASSWORD_PATH,
+  isRecoverySession,
   resolveNextPath,
 } from '@/lib/auth-redirect';
 
@@ -14,19 +16,17 @@ export async function GET(request: Request) {
 
   // Demo mode has no auth provider to call back from.
   if (!isSupabaseConfigured) {
-    return NextResponse.redirect(new URL('/auth/sign-in', request.url));
+    return NextResponse.redirect(new URL(SIGN_IN_PATH, request.url));
   }
 
-  // `next` is honoured only from a fixed allow-list; anything else is the
-  // dashboard. See `lib/auth-redirect.ts`.
-  const destination = resolveNextPath(requestUrl.searchParams.get('next'));
+  // The auth service reports a link it would not honour (expired, already
+  // used) with `error` parameters instead of a code.
+  const reportedDead =
+    requestUrl.searchParams.has('error') || requestUrl.searchParams.has('error_code');
 
-  // An allow-listed page handles arriving without a session itself: the
-  // set-password page shows why the link did not work and how to get another.
-  // So it is the destination whatever happened to the code — exchanged, absent
-  // (Supabase sends `?error=...` instead for an expired or reused link), or
-  // refused because this is not the browser that requested the link.
-  const landsWithoutSession = destination !== DEFAULT_NEXT_PATH;
+  // `next` is honoured only from a fixed allow-list; anything else is the
+  // dashboard. See `lib/auth-redirect.ts`. The app's own links do not send it.
+  let destination = resolveNextPath(requestUrl.searchParams.get('next'));
 
   // Whether THIS link produced a session. A session that was already in the
   // browser does not count: a dead link must not pass as a live one just
@@ -44,6 +44,11 @@ export async function GET(request: Request) {
       if (error) console.error('Auth callback: code exchange failed:', error.message);
       exchanged = !error && Boolean(data?.session);
 
+      // A recovery link's whole purpose is the set-password page.
+      if (exchanged && isRecoverySession(data.session?.access_token)) {
+        destination = UPDATE_PASSWORD_PATH;
+      }
+
       const {
         data: { session },
       } = await supabase.auth.getSession();
@@ -52,23 +57,28 @@ export async function GET(request: Request) {
       // An unreachable auth server must not turn the callback into a 500.
       console.error('Auth callback: code exchange threw:', error);
     }
-
-    if (!signedIn && !landsWithoutSession) {
-      return NextResponse.redirect(new URL('/auth/sign-in', request.url));
-    }
   }
 
-  const target = new URL(destination, request.url);
+  const failed = reportedDead || (Boolean(code) && !exchanged);
+  let target = new URL(destination, request.url);
 
-  if (landsWithoutSession && !exchanged) {
-    // Tell the page the link failed, whoever happens to be signed in.
-    target.searchParams.set(INVALID_LINK_PARAM, 'invalid');
-    // Supabase reports a dead link in the URL fragment as well, and a redirect
+  if (failed) {
+    if (destination === UPDATE_PASSWORD_PATH) {
+      // That page explains a dead link itself, signed in or not.
+      target.searchParams.set(INVALID_LINK_PARAM, 'invalid');
+    } else if (!signedIn) {
+      // Nobody is signed in and the link did not change that: say so on the
+      // sign-in page instead of showing it with no explanation.
+      target = new URL(SIGN_IN_PATH, request.url);
+      target.searchParams.set(INVALID_LINK_PARAM, 'invalid');
+    }
+    // The auth service repeats its error in the URL fragment, and a redirect
     // without a fragment of its own inherits it. The auth client reads that
     // fragment on load and signs the visitor out; a fragment here replaces it.
     target.hash = 'invalid';
+  } else if (code && !signedIn) {
+    target = new URL(SIGN_IN_PATH, request.url);
   }
 
-  // The dashboard after a successful sign-in, or the allow-listed page.
   return NextResponse.redirect(target);
 }

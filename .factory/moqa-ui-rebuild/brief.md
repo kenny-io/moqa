@@ -83,8 +83,11 @@ allow-list. No account-settings area beyond the single menu item.
 
 **Decisions.**
 - Recovery uses Supabase's default emailed link and the existing PKCE code
-  exchange in `/auth/callback`, with `?next=/auth/update-password`. `next` is
-  honoured only from a fixed allow-list (no open redirect).
+  exchange in `/auth/callback`. The link returns to the plain callback
+  address (the hosted project matches return addresses exactly and rejects
+  one with a query string); the callback recognises a recovery session from
+  its token's `amr` claim. `next` is still honoured from a fixed allow-list
+  (no open redirect) but the app's own links do not send it.
 - The request page never reveals whether an address has an account.
 - A signed-in owner can open the set-password page directly from the account
   menu, so setting a first password does not depend on email delivery.
@@ -97,7 +100,7 @@ allow-list. No account-settings area beyond the single menu item.
 | AC18 | Submitting an email there shows one neutral confirmation whether or not the address has an account. Rate limits are not shown, because the auth service only applies them to addresses that have one; other backend errors are shown inline |
 | AC19 | Live: the emailed link, opened in the same browser, lands on `/auth/update-password` with a session |
 | AC20 | Setting a password there (two matching fields, minimum 8) succeeds, lands on `/dashboard` signed in, and that password then works on the sign-in form |
-| AC21 | `/auth/update-password` with no session (expired, reused or foreign-browser link, or typed URL) shows an invalid-link state with a route to request another; it never shows the form |
+| AC21 | A link that cannot be used (expired, reused, foreign browser) never shows the set-password form: signed out it lands on sign-in with a note, signed in the session is kept. `/auth/update-password` typed with no session shows an invalid-link state |
 | AC22 | A signed-in owner reaches the same page from the account menu and can set or change a password |
 | AC23 | `next` on `/auth/callback` only ever redirects to an allow-listed internal path; anything else goes to `/dashboard` |
 | AC24 | The request form carries the Turnstile widget under the same rule as sign-in/sign-up and sends its token |
