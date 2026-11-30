@@ -212,3 +212,23 @@ Fix: the callback answers with a relative `Location`.
 75 tests, typecheck and lint clean. Not observed: the callback on the custom
 domain itself, which only exists after merge.
 
+
+## Signed-in session against the production backend (30 Nov 2026, commit `46b126d`)
+
+A production build of the branch (`next start`, port 3000) pointed at the
+production auth and database, with the owner signing in through GitHub in a
+real browser. Read-only: nothing was created, changed or deleted.
+
+| Check | Result |
+|---|---|
+| GitHub round trip | the auth service kept this copy's callback as the return address; the browser came back to `/dashboard`, no code or error left in the URL |
+| Session | auth cookie set; survives reload; `/auth/sign-in` redirects a signed-in visitor to `/dashboard`; marketing page still opens |
+| Endpoint list | 1 endpoint shown; the database holds 1 for this account |
+| Requests | 2 shown with method, content type, sender and time; they match the 2 stored rows (times, body size 1.7 kB, 33 headers) |
+| Reply settings | status, content type, delay and body load from the stored row |
+| Demo wording | none; no console errors |
+
+Not observed: a request arriving live over the hosted realtime channel (it
+would add a row to a real endpoint), creating or deleting an endpoint, and
+email flows on the hosted project. The custom domain serves this code only
+after merge.
