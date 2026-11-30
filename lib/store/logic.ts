@@ -332,10 +332,46 @@ export function signInErrorMessage(
 ): string {
   const message = error.message ?? '';
   if (error.code === 'invalid_credentials' || /invalid login credentials/i.test(message)) {
-    return 'That email and password do not match an account. If you joined with GitHub, use Continue with GitHub.';
+    return 'That email and password do not match an account. If you joined with GitHub, use Continue with GitHub, or use Forgot password to set one.';
   }
   if (error.code === 'email_not_confirmed' || /email not confirmed/i.test(message)) {
     return 'Confirm your email first. Open the link we sent when you signed up.';
   }
   return message || fallback;
 }
+
+/**
+ * A sign-up the auth service refused. Projects that do not confirm addresses
+ * answer an existing account with an error rather than the placeholder that
+ * `isRepeatedSignUp` recognises; both get the same words.
+ */
+export function signUpErrorMessage(
+  error: { message?: string; code?: string },
+  fallback: string
+): string {
+  const message = error.message ?? '';
+  if (error.code === 'user_already_exists' || /already registered/i.test(message)) {
+    return ACCOUNT_EXISTS_MESSAGE;
+  }
+  return message || fallback;
+}
+
+/**
+ * Whether a refused password-reset request was a rate limit.
+ *
+ * The auth service only rate-limits requests that would send mail, which
+ * means only addresses that have an account. Showing that refusal would tell
+ * anyone typing an address whether it is registered, so the caller treats it
+ * as accepted: a link was mailed moments ago, or will not be, and the
+ * confirmation already tells the owner to wait and check spam.
+ */
+export function isResetRateLimit(error: {
+  status?: number;
+  code?: string;
+  message?: string;
+}): boolean {
+  if (error.status === 429) return true;
+  if (error.code && /rate_limit/.test(error.code)) return true;
+  return /rate limit|for security purposes/i.test(error.message ?? '');
+}
+

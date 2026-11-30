@@ -90,3 +90,42 @@ were local only.
   service's responses (the wrong-password body was captured from the real
   service). Not exercised against the real service. 61 logic tests pass;
   typecheck, lint, detector and production build are clean.
+
+## Password reset and set-password (MOQA-P), 30 Nov 2026
+
+Environment: dev server in live mode against a local Supabase stack (real auth
+service, Postgres with production's structure-only schema and policies, mail
+catcher), email confirmation on. Demo checks on the demo dev server.
+
+| AC | Result | How |
+|---|---|---|
+| AC17 | pass | QA, browser: link present, keyboard-reachable |
+| AC18 | pass after fix | QA, browser: existing and unknown addresses give the same panel, including on a rate-limited repeat |
+| AC19 | pass | QA, browser: emailed link opened in the requesting browser lands on the form with a session |
+| AC20 | pass | QA, browser + database: password set, signed in, sign-out, sign-in with the new password |
+| AC21 | pass after fix | QA, browser: used link, foreign-browser link and typed URL show the invalid state, signed out and signed in; a session already in the browser survives |
+| AC22 | pass | QA, browser: account menu path sets and changes a password |
+| AC23 | pass | QA, about 80 crafted requests; 8 unit tests |
+| AC24 | code-read only | No site key on the test server |
+| AC25 | pass | QA, browser, demo server |
+| AC26 | pass | QA: 390px, dark, focus, alerts; dark error text 5.64:1 after a token fix |
+
+Defects found and fixed: rate-limit error revealed which addresses have an
+account; a dead link opened while signed in signed the visitor out or showed
+another account's form; demo mode claimed a change; raw "User already
+registered" on sign-up; dark error text at 3.8:1; a dead-end button and lost
+focus in the signed-in invalid-link panel (last two re-checked by the PM in a
+browser, not by QA).
+
+Final checks on the committed tree: typecheck and lint clean, 71 tests pass,
+detector 0 findings, production build passes with and without Supabase
+variables.
+
+Not verified: anything on the production project (mail delivery of a recovery
+link, its cooldown and "secure password change" setting, whether its redirect
+settings accept this origin); an account with a GitHub identity only (the
+stand-in was an admin-created account); Turnstile on the reset form in a
+browser; a link expired by time; a network failure on the reset form. The
+page hides rate limits; the auth service's own responses are outside this
+change.
+

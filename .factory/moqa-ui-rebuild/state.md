@@ -16,6 +16,8 @@ request against `main`. `main` deploys the live site and is not pushed to.
 | MOQA-T | PM | Turnstile on the email forms (inert until a site key is set) | verified locally with Cloudflare's test key; not activated |
 | MOQA-QA | factory-qa | First independent pass (docs, auth, dashboard) | done, defects fixed |
 | MOQA-QA2 | factory-qa | Second independent pass (final demo build, landing) | done, defects fixed |
+| MOQA-P | factory-engineer | Password reset and set-password flow (AC17–AC26) | verified locally; not exercised on production |
+| MOQA-QA3 | factory-qa | Independent pass and re-test on MOQA-P against a local auth service | done, defects fixed |
 
 ## How the pieces fit
 

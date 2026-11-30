@@ -51,6 +51,16 @@ export interface MoqaStore {
   /** Live: resolves as the browser leaves for GitHub. Demo: signs in locally. */
   signInWithGitHub: () => Promise<ActionResult>;
   signOut: () => Promise<ActionResult>;
+  /**
+   * Mails a link that lands on the set-password page. Resolves without an
+   * error whether or not the address has an account. Demo: sends nothing.
+   */
+  requestPasswordReset: (input: {
+    email: string;
+    captchaToken?: string;
+  }) => Promise<ActionResult>;
+  /** Sets the signed-in account's password. Demo: changes nothing. */
+  updatePassword: (input: { password: string }) => Promise<ActionResult>;
 
   /** The signed-in user's endpoints, newest first. */
   endpoints: WebhookEndpoint[];

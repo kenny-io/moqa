@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { v4 as uuidv4 } from 'uuid';
 import type { WebhookEndpoint, WebhookRequest } from '@/lib/types';
-import { getAuthConfig } from '@/lib/auth-config';
+import { getAuthConfig, getPasswordResetRedirect } from '@/lib/auth-config';
 import { getSupabase } from '@/lib/supabase';
 import { MoqaStoreContext } from '@/lib/store/context';
 import {
@@ -15,11 +15,13 @@ import {
   buildTestRequest,
   formatToken,
   isRepeatedSignUp,
+  isResetRateLimit,
   mapEndpointRow,
   mapRequestRow,
   mapRows,
   mergeRequests,
   signInErrorMessage,
+  signUpErrorMessage,
   testRequestError,
   userFromAuth,
 } from '@/lib/store/logic';
@@ -433,7 +435,7 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
             ...(captchaToken ? { captchaToken } : {}),
           },
         });
-        if (error) return { error: error.message };
+        if (error) return { error: signUpErrorMessage(error, UNEXPECTED) };
         // Nothing was created and no mail went out: say so, not "check your inbox".
         if (isRepeatedSignUp(data)) return { error: ACCOUNT_EXISTS_MESSAGE };
         // No session means the project confirms email addresses first.
@@ -470,6 +472,44 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
       return { error: UNEXPECTED };
     }
   }, []);
+
+  const requestPasswordReset = useCallback<MoqaStore['requestPasswordReset']>(
+    async ({ email, captchaToken }) => {
+      try {
+        // Supabase answers the same way for an address with no account, so a
+        // missing error here says nothing about whether one exists.
+        const { error } = await getSupabase().auth.resetPasswordForEmail(email, {
+          redirectTo: getPasswordResetRedirect(),
+          ...(captchaToken ? { captchaToken } : {}),
+        });
+        if (!error) return {};
+        // A rate limit is only ever applied to an address that has an account,
+        // so reporting it would answer the question the page refuses to.
+        if (isResetRateLimit(error)) return {};
+        // Anything else (a refused bot check, the network) in Supabase's words.
+        return { error: error.message || UNEXPECTED };
+      } catch (error) {
+        console.error('Error requesting a password reset:', error);
+        return { error: UNEXPECTED };
+      }
+    },
+    []
+  );
+
+  const updatePassword = useCallback<MoqaStore['updatePassword']>(
+    async ({ password }) => {
+      try {
+        const { error } = await getSupabase().auth.updateUser({ password });
+        // Supabase's own wording is the useful one here ("New password should
+        // be different from the old password.", a weak-password rejection).
+        return error ? { error: error.message || UNEXPECTED } : {};
+      } catch (error) {
+        console.error('Error updating password:', error);
+        return { error: UNEXPECTED };
+      }
+    },
+    []
+  );
 
   /* ------------------------------------------------------------------------ */
   /* Endpoint mutations                                                        */
@@ -663,6 +703,8 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
       signUp,
       signInWithGitHub,
       signOut,
+      requestPasswordReset,
+      updatePassword,
       endpoints: visibleEndpoints,
       requestsFor,
       requestsStatusFor,
@@ -689,6 +731,8 @@ export function SupabaseStoreProvider({ children }: { children: React.ReactNode 
       signUp,
       signInWithGitHub,
       signOut,
+      requestPasswordReset,
+      updatePassword,
       visibleEndpoints,
       requestsFor,
       requestsStatusFor,

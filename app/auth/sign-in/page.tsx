@@ -156,15 +156,21 @@ export default function SignInPage() {
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="password">Password</Label>
+              {/* The link sits on the label row but follows the input in the
+                  document, so Tab goes email, password, then the link. */}
+              <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1.5">
+                {/* Wrapped so the label keeps the line box it has in the
+                    Email field and the two fields stay the same height. */}
+                <div className="col-start-1 row-start-1">
+                  <Label htmlFor="password">Password</Label>
+                </div>
                 <Input
                   id="password"
                   name="password"
                   type="password"
                   autoComplete="current-password"
                   placeholder="Your password"
-                  className="placeholder:text-muted-foreground"
+                  className="col-span-2 row-start-2 placeholder:text-muted-foreground"
                   value={password}
                   aria-describedby={error ? 'sign-in-error' : undefined}
                   onChange={(e) => {
@@ -173,6 +179,12 @@ export default function SignInPage() {
                   }}
                   required
                 />
+                <Link
+                  href="/auth/forgot-password"
+                  className="col-start-2 row-start-1 -my-1.5 py-1.5 text-xs font-medium leading-none text-foreground underline decoration-border-strong transition-colors duration-150 ease-instrument hover:decoration-foreground"
+                >
+                  Forgot password?
+                </Link>
               </div>
 
               {error && (

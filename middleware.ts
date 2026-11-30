@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { UPDATE_PASSWORD_PATH } from '@/lib/auth-redirect';
 
 const WEBHOOK_PATH = /^\/api\/webhook\/.+/;
 
@@ -52,7 +53,11 @@ export async function middleware(req: NextRequest) {
     data: { session },
   } = await supabase.auth.getSession();
 
-  if (session && pathname.startsWith('/auth/')) {
+  // Someone already signed in has no use for the sign-in screens. The
+  // set-password page is the exception: a recovery link arrives there with a
+  // fresh session, and the account menu links to it. Without a session it
+  // explains itself, so it is never gated either.
+  if (session && pathname.startsWith('/auth/') && pathname !== UPDATE_PASSWORD_PATH) {
     return NextResponse.redirect(new URL('/dashboard', req.url));
   }
 

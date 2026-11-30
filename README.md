@@ -92,6 +92,20 @@ sign-in or sign-up that arrives without a token, so a build that does not send
 one stops working the moment step 3 is done. The secret key belongs only in
 Supabase; it is never an environment variable of this app.
 
+### Resetting or setting a password
+
+**Forgot password?** on the sign-in page mails a recovery link (the form
+carries the same Turnstile check as the other email forms). The link returns
+through `/auth/callback?next=/auth/update-password` and lands on a page that
+sets a new password; a signed-in owner reaches the same page from **Change
+password** in the account menu, which is how an account created through GitHub
+gets its first one. The link must be opened in the browser that requested it,
+because the PKCE code exchange needs the verifier stored there. It also works
+only once and expires; in any of those cases the page says so and offers a new
+request. If a link lands on the dashboard instead, the auth service did not
+accept this origin's callback as a redirect and fell back to its site URL; the
+owner is signed in and can still use **Change password**.
+
 ### Sending a test request
 
 ```bash

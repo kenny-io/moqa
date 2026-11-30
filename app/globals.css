@@ -129,8 +129,10 @@
     --danger: 356 50% 17%;
     --danger-fg: 0 85% 74%;
 
-    --destructive: 356 70% 52%;
-    --destructive-foreground: 0 0% 100%;
+    /* Lighter than the light theme's red so it clears 4.5:1 as text on the
+       dark panels; as a fill it carries ink, like primary and accent here. */
+    --destructive: 356 85% 66%;
+    --destructive-foreground: 222 30% 9%;
 
     --shadow-overlay:
       0 1px 2px -1px hsl(0 0% 0% / 0.4),

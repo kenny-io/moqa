@@ -128,6 +128,17 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
     return {};
   }, []);
 
+  // There is no mail to send and no credential to change.
+  const requestPasswordReset = useCallback<MoqaStore['requestPasswordReset']>(
+    async () => ({}),
+    []
+  );
+
+  const updatePassword = useCallback<MoqaStore['updatePassword']>(
+    async () => ({}),
+    []
+  );
+
   const createEndpoint = useCallback<MoqaStore['createEndpoint']>(
     async ({ name, isPrivate }) => {
       const id = uuid();
@@ -259,6 +270,8 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
       signUp,
       signInWithGitHub,
       signOut,
+      requestPasswordReset,
+      updatePassword,
       endpoints,
       requestsFor,
       requestsStatusFor,
@@ -281,6 +294,8 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
       signUp,
       signInWithGitHub,
       signOut,
+      requestPasswordReset,
+      updatePassword,
       endpoints,
       requestsFor,
       requestsStatusFor,

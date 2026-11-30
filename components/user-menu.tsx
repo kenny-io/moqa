@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { BookOpen, LogOut } from 'lucide-react';
+import { BookOpen, KeyRound, LogOut } from 'lucide-react';
 import { useMoqaStore } from '@/lib/store';
 import { DEMO_USER } from '@/lib/demo/data';
 import { toast } from 'sonner';
@@ -78,6 +78,10 @@ export function UserMenu() {
         <DropdownMenuItem onClick={() => router.push('/docs')}>
           <BookOpen className="mr-2 h-4 w-4" />
           Documentation
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => router.push('/auth/update-password')}>
+          <KeyRound className="mr-2 h-4 w-4" />
+          Change password
         </DropdownMenuItem>
         <DropdownMenuItem onClick={handleLogout}>
           <LogOut className="mr-2 h-4 w-4" />
