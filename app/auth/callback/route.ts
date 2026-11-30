@@ -10,13 +10,30 @@ import {
   resolveNextPath,
 } from '@/lib/auth-redirect';
 
+/**
+ * Redirects to a path on the address the browser is already on.
+ *
+ * The hosting platform hands this route a URL on its own internal host, not
+ * the one the visitor typed. An absolute redirect built from `request.url`
+ * therefore sends a visitor on the custom domain to the platform's default
+ * domain, where the session cookie that was just set does not exist, and the
+ * sign-in appears to have failed. A relative `Location` names no host, so the
+ * browser stays where it is.
+ */
+function redirectTo(target: URL) {
+  return new NextResponse(null, {
+    status: 307,
+    headers: { Location: `${target.pathname}${target.search}${target.hash}` },
+  });
+}
+
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get('code');
 
   // Demo mode has no auth provider to call back from.
   if (!isSupabaseConfigured) {
-    return NextResponse.redirect(new URL(SIGN_IN_PATH, request.url));
+    return redirectTo(new URL(SIGN_IN_PATH, request.url));
   }
 
   // The auth service reports a link it would not honour (expired, already
@@ -80,5 +97,5 @@ export async function GET(request: Request) {
     target = new URL(SIGN_IN_PATH, request.url);
   }
 
-  return NextResponse.redirect(target);
+  return redirectTo(target);
 }
