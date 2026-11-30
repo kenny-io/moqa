@@ -64,3 +64,27 @@ export function isRecoverySession(accessToken: string | null | undefined): boole
   }
 }
 
+
+/**
+ * The same address without the callback's own parameters, or `null` when
+ * there is nothing to remove.
+ *
+ * The hosting platform copies the incoming query string onto a redirect whose
+ * `Location` has none, so the callback's `?code=…` follows the visitor to the
+ * page they land on. By then the code is spent. It is untidy in the address
+ * bar, and the auth client reads `code` from the URL on load: paired with a
+ * verifier left over from an abandoned attempt, it would try the spent code
+ * again and sign the visitor out. The middleware uses this to redirect such an
+ * address to its clean form before any page renders.
+ *
+ * `next` only ever means something to the callback, so it goes with the code.
+ * Every other parameter is kept, in its original order.
+ */
+export function withoutCallbackParams(pathname: string, search: string): string | null {
+  const params = new URLSearchParams(search);
+  if (!params.has('code')) return null;
+  params.delete('code');
+  params.delete('next');
+  const rest = params.toString();
+  return rest ? `${pathname}?${rest}` : pathname;
+}

@@ -232,3 +232,46 @@ real browser. Read-only: nothing was created, changed or deleted.
 
 Not observed: creating or deleting an endpoint on the hosted project, and
 email flows there. The custom domain serves this code only after merge.
+
+## Release (30 Nov 2026)
+
+Pull request #8 merged into `main` as `5f74531` with the owner's approval.
+The hosting platform's production deploy `6b0d8ad4a3d8bd0092cf39f2` went
+ready from that commit. Rollback: republish deploy `6994b0ddcd0b7e0008aff4c3`
+(commit `330fc79`).
+
+Checked on the custom domain after the deploy:
+
+| Check | Result |
+|---|---|
+| Pages (`/`, `/docs`, sign-in, sign-up, forgot-password, update-password, icon) | 200 |
+| `/dashboard` signed out | 307 to `/auth/sign-in`, relative |
+| Callback: no code, dead code, code on the site root | relative `Location` each time; dead code lands on sign-in with the notice |
+| Unknown webhook id, all methods | 404 |
+| Demo wording | none |
+| GitHub sign-in in a real browser | returned to `/dashboard` on the custom domain, signed in, owner's endpoint and 3 requests shown, "Listening", no console errors |
+| Session | survives reload; `/auth/sign-in` redirects to `/dashboard` |
+| Data | endpoint, request and account totals unchanged by the release |
+
+Defect found, cosmetic: after sign-in the address bar reads
+`/dashboard?code=…`. The hosting platform copies the incoming query string
+onto a redirect whose `Location` has none. The code is already spent and the
+page works, including on reload. Not fixed in this release.
+
+Not observed on the hosted project: creating or deleting an endpoint, a
+request arriving through the custom domain, and the email flows.
+
+## Spent sign-in code left in the address (30 Nov 2026, commit `c229a0f`, pull request #9)
+
+The middleware redirects any address carrying a `code`, other than the site
+root and the callback, to the same address without it. Inbound webhook
+requests return before the check.
+
+| Check | Result |
+|---|---|
+| Tests, typecheck, lint, production build | 79 tests pass (4 new); clean |
+| Local production build, raw responses | `/dashboard?code=abc` to `/dashboard`; other parameters kept; root with a code still goes to the callback; dead code still lands on sign-in with its notice; webhook GET and POST with `?code=` not redirected |
+| Deploy preview, raw responses | same results; the host does not copy the query back onto the middleware's redirect, so there is no loop (2 hops to sign-in when signed out) |
+
+Not observed: a real sign-in ending on a clean address. The preview cannot
+complete a sign-in, so that is only visible on the custom domain after merge.
